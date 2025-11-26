@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String?  @unique 
+  password  String?
+  provider  String   @default("email")
+  socialId  String?  @map("social_id")
+  firstName String?  @map("first_name")
+  lastName  String?  @map("last_name")
+  
+  photoId   String?  @unique @map("photo_id")
+  photo     File?    @relation("userPhoto", fields: [photoId], references: [id])
+
+  files     File[]   @relation("userFiles")
+  sessions  Session[] // 添加反向关联
+
+  roleId    Int?     @map("role_id")
+  role      Role?    @relation(fields: [roleId], references: [id])
+  
+  statusId  Int?     @map("status_id")
+  status    Status?  @relation(fields: [statusId], references: [id])
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+
+  @@map("user")
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    Int?     @map("user_id") // 改正：role_id → user_id
+  hash      String  
+  createdAt DateTime @default(now())  @map("created_at")
+  updatedAt DateTime @updatedAt  @map("updated_at")
+  deletedAt DateTime?  @map("deleted_at")
+
+  @@map("session")
+}
+
+model File {
+  id   String @id @default(uuid())
+  path String
+  
+  userPhoto User?   @relation("userPhoto")
+  
+  userId    Int?    @map("user_id")
+  user      User?   @relation("userFiles", fields: [userId], references: [id])
+
+  @@map("file")
+}
+
+model Role {
+  id    Int    @id
+  name  String
+  users User[]
+  @@map("role") // 改正：file → role
+}
+
+model Status {
+  id    Int    @id
+  name  String
+  users User[]
+  @@map("status")
+}
